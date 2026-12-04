@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BeepLab
 
-## Getting Started
+BeepLab is a browser-based debugger and synthesizer for Linux PC-speaker `beep` scripts. Edit a script and see its events visualized as a piano roll and oscilloscope, inspect or modify individual tones, then play the result or export it as a WAV file.
 
-First, run the development server:
+## Features
+
+- Parse `beep` commands, `sleep` delays, and a useful subset of shell-style scripts, including variables, arithmetic expansion, and `for` loops.
+- Inspect parser diagnostics, playback statistics, individual events, and their source lines.
+- Edit, duplicate, delete, and audition events; changes stay synchronized with the script.
+- Visualize timing and pitch in the piano roll and the active signal in the oscilloscope.
+- Play, pause, stop, step through, seek, and loop scripts.
+- Choose square, sawtooth, triangle, or sine waveforms, adjust playback speed and volume, and optionally simulate PC-speaker filtering.
+- Export the rendered result as a 16-bit WAV file.
+- Start from built-in Tetris, Happy Birthday, Alarm Sweep, and Imperial March presets.
+
+BeepLab parses scripts in the browser; it does not execute shell commands or require Linux audio hardware. It supports a practical subset of shell syntax, not a complete shell interpreter. Browser audio may require a user gesture before playback.
+
+## Quick Start
+
+### Requirements
+
+- Node.js 22 or later
+- pnpm 12.11.2 (the version specified by `package.json`)
+
+Enable Corepack if pnpm is not already available, then install dependencies and start the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+corepack enable
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Example Script
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Paste or adapt this script in the editor:
 
-## Learn More
+```sh
+#!/bin/sh
+beep -f 440 -l 300 -n -f 523.25 -l 300 -n -f 659.25 -l 600
+sleep 0.2
+beep -f 659.25 -l 300 -n -f 523.25 -l 300 -n -f 440 -l 600
+```
 
-To learn more about Next.js, take a look at the following resources:
+The parser understands common short and long `beep` options, including frequency and tone length, along with `-n`/`--new` for sequencing. It also handles rests, comments, line continuations, selected variable and arithmetic expansions, `$(seq ...)`, and `for` loops. Unsupported shell constructs are not executed.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Controls
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `Space`: play or pause
+- `Cmd+Enter` / `Ctrl+Enter`: play or pause
+- `Left Arrow` / `Right Arrow`: step between events
+- `Escape`: stop playback
 
-## Deploy on Vercel
+You can also select events in the piano roll or event inspector to navigate the script.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+pnpm dev       # Start the development server
+pnpm lint      # Run ESLint
+pnpm build     # Create the production static export in out/
+```
+
+## Docker
+
+The Docker image builds the static export and serves it with nginx:
+
+```bash
+docker build -t beeplab .
+docker run --rm -p 3000:80 beeplab
+```
+
+Then open [http://localhost:3000](http://localhost:3000).
+
+## Project Structure
+
+```text
+src/
+	app/          Next.js application entry point and global styles
+	components/   Workbench, script editor, visualizers, and event inspector
+	lib/          Script parser, audio engine, presets, and script editing helpers
+```
+
+The production build uses Next.js static export (`out/`), with nginx configuration in `nginx.conf` and a multi-stage image defined in `Dockerfile`.
